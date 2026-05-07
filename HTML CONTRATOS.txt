@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matriz Contractual - Proyectos de Construcción</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+    color: white;
+    padding: 24px 32px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  header h1 { font-size: 24px; font-weight: 700; }
+  header p { font-size: 14px; opacity: 0.9; margin-top: 4px; }
+  .container { max-width: 1600px; margin: 0 auto; padding: 24px 32px; }
+
+  /* KPI cards */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: white;
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border-left: 4px solid #1e40af;
+  }
+  .kpi h3 { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  .kpi .value { font-size: 22px; font-weight: 700; color: #0f172a; margin-top: 6px; }
+  .kpi .sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .kpi.green { border-left-color: #16a34a; }
+  .kpi.orange { border-left-color: #ea580c; }
+  .kpi.red { border-left-color: #dc2626; }
+  .kpi.purple { border-left-color: #7c3aed; }
+
+  /* Charts */
+  .charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .chart-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .chart-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #334155; }
+  .chart-wrap { position: relative; height: 240px; }
+
+  /* Toolbar */
+  .toolbar {
+    background: white;
+    padding: 16px 20px;
+    border-radius: 10px 10px 0 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .toolbar input, .toolbar select {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    background: white;
+  }
+  .toolbar input { min-width: 220px; }
+  .toolbar input:focus, .toolbar select:focus { outline: 2px solid #3b82f6; outline-offset: -1px; border-color: #3b82f6; }
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: #1e40af; color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-secondary { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .btn-secondary:hover { background: #e2e8f0; }
+  .btn-danger { background: #dc2626; color: white; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-success { background: #16a34a; color: white; }
+  .btn-success:hover { background: #15803d; }
+  .toolbar .spacer { flex: 1; }
+
+  /* Table */
+  .table-wrap {
+    background: white;
+    overflow-x: auto;
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom: 24px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead { background: #f8fafc; position: sticky; top: 0; }
+  th {
+    text-align: left;
+    padding: 12px 10px;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 2px solid #e2e8f0;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  th:hover { background: #f1f5f9; }
+  th .sort-ind { color: #94a3b8; margin-left: 4px; font-size: 10px; }
+  td {
+    padding: 10px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: #fafbfc; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.actions { text-align: center; }
+  .icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 6px;
+    color: #64748b;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .icon-btn:hover { background: #f1f5f9; color: #1e40af; }
+  .icon-btn.danger:hover { color: #dc2626; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .badge-green { background: #dcfce7; color: #166534; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-orange { background: #fed7aa; color: #9a3412; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
+  .badge-gray { background: #e2e8f0; color: #475569; }
+  .badge-yellow { background: #fef3c7; color: #92400e; }
+
+  /* Progress bar */
+  .progress {
+    background: #e2e8f0;
+    border-radius: 10px;
+    height: 8px;
+    overflow: hidden;
+    width: 90px;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #1e40af);
+    border-radius: 10px;
+    transition: width 0.3s;
+  }
+  .progress-bar.green { background: linear-gradient(90deg, #22c55e, #16a34a); }
+  .progress-bar.red { background: linear-gradient(90deg, #ef4444, #b91c1c); }
+  .progress-bar.orange { background: linear-gradient(90deg, #f97316, #c2410c); }
+  .progress-text { font-size: 11px; margin-left: 8px; color: #64748b; vertical-align: middle; }
+
+  .alert-row { background: #fef2f2 !important; }
+  .warn-row { background: #fffbeb !important; }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-bg.active { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h2 { font-size: 18px; }
+  .modal-body { padding: 24px; }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 4px;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+  .close-x {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #64748b;
+    line-height: 1;
+  }
+
+  /* Tab navigation for sections */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  .tab {
+    padding: 10px 18px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: #64748b;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+  }
+  .tab.active { color: #1e40af; border-bottom-color: #1e40af; }
+  .tab:hover { color: #1e40af; }
+
+  .alerts-list {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom: 24px;
+  }
+  .alerts-list h3 { font-size: 14px; margin-bottom: 12px; color: #334155; }
+  .alert-item {
+    padding: 10px 12px;
+    border-left: 3px solid #f59e0b;
+    background: #fffbeb;
+    margin-bottom: 8px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  .alert-item.danger { border-left-color: #dc2626; background: #fef2f2; }
+  .alert-item .alert-title { font-weight: 600; color: #92400e; }
+  .alert-item.danger .alert-title { color: #991b1b; }
+  .alert-item .alert-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+  @media (max-width: 1024px) {
+    .charts { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+  .empty {
+    padding: 40px;
+    text-align: center;
+    color: #94a3b8;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Matriz Contractual - Gestión de Contratos de Obra</h1>
+  <p>Sistema integral de seguimiento de contratos en proyectos de construcción</p>
+</header>
+
+<div class="container">
+
+  <!-- KPI Cards -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-tab="dashboard">Dashboard</div>
+    <div class="tab" data-tab="contratos">Contratos</div>
+    <div class="tab" data-tab="alertas">Alertas y Vencimientos</div>
+  </div>
+
+  <!-- Dashboard Section -->
+  <div id="tab-dashboard" class="tab-section">
+    <div class="charts">
+      <div class="chart-card">
+        <h3>Distribución por Estado</h3>
+        <div class="chart-wrap"><canvas id="chartEstado"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Avance Físico vs Financiero (por contrato)</h3>
+        <div class="chart-wrap"><canvas id="chartAvance"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Monto Contractual por Tipo de Contrato</h3>
+        <div class="chart-wrap"><canvas id="chartTipo"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Inversión por Año (en millones S/.)</h3>
+        <div class="chart-wrap"><canvas id="chartInversion"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Monto Total Comprometido por Estado de Contrato (S/. Millones)</h3>
+        <div class="chart-wrap"><canvas id="chartMontoEstado"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Avance Físico Promedio por Estado</h3>
+        <div class="chart-wrap"><canvas id="chartAvanceEstado"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contratos Section -->
+  <div id="tab-contratos" class="tab-section" style="display:none">
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="Buscar por contrato, proyecto, contratista...">
+      <select id="filterEstado">
+        <option value="">Todos los estados</option>
+        <option value="En ejecución">En ejecución</option>
+        <option value="Suspendido">Suspendido</option>
+        <option value="Culminado">Culminado</option>
+        <option value="Liquidado">Liquidado</option>
+        <option value="Resuelto">Resuelto</option>
+        <option value="Por iniciar">Por iniciar</option>
+      </select>
+      <select id="filterTipo">
+        <option value="">Todos los tipos</option>
+        <option value="Suma alzada">Suma alzada</option>
+        <option value="Precios unitarios">Precios unitarios</option>
+        <option value="Llave en mano">Llave en mano</option>
+        <option value="Esquema mixto">Esquema mixto</option>
+        <option value="Concurso oferta">Concurso oferta</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="btn btn-success" onclick="openModal()">+ Nuevo Contrato</button>
+      <button class="btn btn-secondary" onclick="exportCSV()">Exportar CSV</button>
+      <button class="btn btn-secondary" onclick="exportJSON()" title="Descargar respaldo de todos los datos">⬇ Exportar JSON</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('fileImport').click()" title="Cargar un archivo JSON previamente exportado">⬆ Importar JSON</button>
+      <input type="file" id="fileImport" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
+    </div>
+
+    <div class="table-wrap">
+      <table id="tablaContratos">
+        <thead>
+          <tr>
+            <th data-sort="numero">N° Contrato <span class="sort-ind">⇅</span></th>
+            <th data-sort="proyecto">Proyecto <span class="sort-ind">⇅</span></th>
+            <th data-sort="contratista">Contratista <span class="sort-ind">⇅</span></th>
+            <th data-sort="tipo">Tipo <span class="sort-ind">⇅</span></th>
+            <th data-sort="monto" class="num">Monto (S/.) <span class="sort-ind">⇅</span></th>
+            <th data-sort="adicionales" class="num">Adicional. <span class="sort-ind">⇅</span></th>
+            <th data-sort="montoTotal" class="num">Monto Total <span class="sort-ind">⇅</span></th>
+            <th data-sort="fechaInicio">Inicio <span class="sort-ind">⇅</span></th>
+            <th data-sort="fechaFin">Término <span class="sort-ind">⇅</span></th>
+            <th data-sort="plazo" class="num">Plazo <span class="sort-ind">⇅</span></th>
+            <th data-sort="avanceFisico">Avance Físico</th>
+            <th data-sort="avanceFinanciero">Avance Fin.</th>
+            <th data-sort="estado">Estado <span class="sort-ind">⇅</span></th>
+            <th data-sort="supervisor">Supervisor</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Alertas Section -->
+  <div id="tab-alertas" class="tab-section" style="display:none">
+    <div class="alerts-list" id="alertsContainer"></div>
+  </div>
+
+</div>
+
+<!-- Modal: Add/Edit -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">Nuevo Contrato</h2>
+      <button class="close-x" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>N° de Contrato</label>
+          <input type="text" id="f_numero" placeholder="CO-2026-001">
+        </div>
+        <div class="form-group">
+          <label>Proyecto / Obra</label>
+          <input type="text" id="f_proyecto">
+        </div>
+        <div class="form-group full">
+          <label>Objeto del Contrato</label>
+          <input type="text" id="f_objeto">
+        </div>
+        <div class="form-group">
+          <label>Contratista</label>
+          <input type="text" id="f_contratista">
+        </div>
+        <div class="form-group">
+          <label>RUC</label>
+          <input type="text" id="f_ruc">
+        </div>
+        <div class="form-group">
+          <label>Tipo de Contrato</label>
+          <select id="f_tipo">
+            <option>Suma alzada</option>
+            <option>Precios unitarios</option>
+            <option>Llave en mano</option>
+            <option>Esquema mixto</option>
+            <option>Concurso oferta</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Modalidad</label>
+          <select id="f_modalidad">
+            <option>Licitación Pública</option>
+            <option>Concurso Público</option>
+            <option>Adjudicación Simplificada</option>
+            <option>Contratación Directa</option>
+            <option>Comparación de Precios</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Monto Contractual (S/.)</label>
+          <input type="number" id="f_monto" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Adicionales/Deductivos (S/.)</label>
+          <input type="number" id="f_adicionales" step="0.01" value="0">
+        </div>
+        <div class="form-group">
+          <label>Fecha de Inicio</label>
+          <input type="date" id="f_fechaInicio">
+        </div>
+        <div class="form-group">
+          <label>Plazo (días)</label>
+          <input type="number" id="f_plazo">
+        </div>
+        <div class="form-group">
+          <label>Avance Físico (%)</label>
+          <input type="number" id="f_avanceFisico" min="0" max="100" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>Avance Financiero (%)</label>
+          <input type="number" id="f_avanceFinanciero" min="0" max="100" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <select id="f_estado">
+            <option>Por iniciar</option>
+            <option>En ejecución</option>
+            <option>Suspendido</option>
+            <option>Culminado</option>
+            <option>Liquidado</option>
+            <option>Resuelto</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Supervisor / Responsable</label>
+          <input type="text" id="f_supervisor">
+        </div>
+        <div class="form-group">
+          <label>Garantía Fiel Cumplimiento (S/.)</label>
+          <input type="number" id="f_garantia" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Adelanto Otorgado (S/.)</label>
+          <input type="number" id="f_adelanto" step="0.01">
+        </div>
+        <div class="form-group full">
+          <label>Observaciones</label>
+          <textarea id="f_observaciones"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" id="btnSave" onclick="saveContract()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================
+// DATOS DE EJEMPLO - 15 Contratos de Construcción
+// ============================================
+let contratos = [
+  { id: 1, numero: 'CO-2024-001', proyecto: 'Carretera Panamericana - Tramo Lima-Pisco', objeto: 'Rehabilitación y mejoramiento de carretera Km 60-120',
+    contratista: 'Constructora Andes S.A.C.', ruc: '20512345678', tipo: 'Precios unitarios', modalidad: 'Licitación Pública',
+    monto: 48500000, adicionales: 3200000, fechaInicio: '2024-03-15', plazo: 540,
+    avanceFisico: 78, avanceFinanciero: 75, estado: 'En ejecución', supervisor: 'Ing. Carlos Mendoza',
+    garantia: 4850000, adelanto: 9700000, observaciones: 'Avance dentro del cronograma. Solicitud de ampliación N°1 aprobada.' },
+
+  { id: 2, numero: 'CO-2024-002', proyecto: 'Hospital Regional de Cusco', objeto: 'Construcción de hospital nivel III-1, 250 camas',
+    contratista: 'Cosapi Ingeniería y Construcción', ruc: '20100154057', tipo: 'Suma alzada', modalidad: 'Concurso Público',
+    monto: 185000000, adicionales: 0, fechaInicio: '2024-06-01', plazo: 720,
+    avanceFisico: 45, avanceFinanciero: 48, estado: 'En ejecución', supervisor: 'Arq. Lucía Ramírez',
+    garantia: 18500000, adelanto: 37000000, observaciones: 'Obra estratégica. Coordinación permanente con MINSA.' },
+
+  { id: 3, numero: 'CO-2024-003', proyecto: 'Planta de Tratamiento de Aguas - Trujillo', objeto: 'Diseño y construcción PTAR 2,500 L/s',
+    contratista: 'Acciona Construcción Perú', ruc: '20502123456', tipo: 'Llave en mano', modalidad: 'Licitación Pública',
+    monto: 95000000, adicionales: 5400000, fechaInicio: '2024-01-10', plazo: 600,
+    avanceFisico: 92, avanceFinanciero: 88, estado: 'En ejecución', supervisor: 'Ing. Roberto Chávez',
+    garantia: 9500000, adelanto: 19000000, observaciones: 'Próximo a culminar. Pruebas en marcha programadas.' },
+
+  { id: 4, numero: 'CO-2023-018', proyecto: 'Edificio Multifamiliar Miraflores', objeto: 'Construcción edificio 18 pisos 86 departamentos',
+    contratista: 'GyM S.A.', ruc: '20100110200', tipo: 'Suma alzada', modalidad: 'Contratación Directa',
+    monto: 32000000, adicionales: 1800000, fechaInicio: '2023-08-20', plazo: 480,
+    avanceFisico: 100, avanceFinanciero: 100, estado: 'Liquidado', supervisor: 'Ing. María Sánchez',
+    garantia: 3200000, adelanto: 6400000, observaciones: 'Obra culminada. Acta de recepción firmada y liquidada.' },
+
+  { id: 5, numero: 'CO-2025-001', proyecto: 'Aeropuerto de Chinchero - Cusco', objeto: 'Construcción de pista de aterrizaje y plataforma',
+    contratista: 'Sacyr Construcción Perú', ruc: '20503456789', tipo: 'Esquema mixto', modalidad: 'Licitación Pública',
+    monto: 425000000, adicionales: 0, fechaInicio: '2025-02-15', plazo: 900,
+    avanceFisico: 22, avanceFinanciero: 25, estado: 'En ejecución', supervisor: 'Ing. Felipe Torres',
+    garantia: 42500000, adelanto: 85000000, observaciones: 'Megaproyecto. Reuniones quincenales con supervisión.' },
+
+  { id: 6, numero: 'CO-2024-007', proyecto: 'Colegio Emblemático de Iquitos', objeto: 'Construcción I.E. con capacidad 1,200 alumnos',
+    contratista: 'Constructora Selva S.A.C.', ruc: '20567891234', tipo: 'Precios unitarios', modalidad: 'Adjudicación Simplificada',
+    monto: 18500000, adicionales: 920000, fechaInicio: '2024-04-05', plazo: 360,
+    avanceFisico: 65, avanceFinanciero: 62, estado: 'Suspendido', supervisor: 'Arq. Pedro Vega',
+    garantia: 1850000, adelanto: 3700000, observaciones: 'Suspendida temporalmente por lluvias intensas. Reinicio programado.' },
+
+  { id: 7, numero: 'CO-2023-022', proyecto: 'Puente Continental - Loreto', objeto: 'Construcción de puente atirantado 240 m de luz',
+    contratista: 'OAS Constructora', ruc: '20578901234', tipo: 'Suma alzada', modalidad: 'Concurso Público',
+    monto: 78000000, adicionales: 4500000, fechaInicio: '2023-11-10', plazo: 720,
+    avanceFisico: 100, avanceFinanciero: 98, estado: 'Culminado', supervisor: 'Ing. Andrea Quispe',
+    garantia: 7800000, adelanto: 15600000, observaciones: 'Obra recibida. Pendiente liquidación final.' },
+
+  { id: 8, numero: 'CO-2025-005', proyecto: 'Mejoramiento Av. Javier Prado', objeto: 'Reasfaltado y semaforización 12 km',
+    contratista: 'Pavimentos del Pacífico S.A.', ruc: '20589012345', tipo: 'Precios unitarios', modalidad: 'Licitación Pública',
+    monto: 22000000, adicionales: 0, fechaInicio: '2025-09-01', plazo: 240,
+    avanceFisico: 0, avanceFinanciero: 0, estado: 'Por iniciar', supervisor: 'Ing. José Linares',
+    garantia: 2200000, adelanto: 0, observaciones: 'Pendiente entrega de terreno por la Municipalidad.' },
+
+  { id: 9, numero: 'CO-2024-012', proyecto: 'Planta Concentradora Mina Las Bambas', objeto: 'Ampliación de planta de procesamiento mineral',
+    contratista: 'Bechtel Perú S.A.', ruc: '20590123456', tipo: 'Llave en mano', modalidad: 'Contratación Directa',
+    monto: 320000000, adicionales: 18000000, fechaInicio: '2024-07-20', plazo: 540,
+    avanceFisico: 55, avanceFinanciero: 58, estado: 'En ejecución', supervisor: 'Ing. Ricardo Fuentes',
+    garantia: 32000000, adelanto: 64000000, observaciones: 'Proyecto privado. Supervisión por consorcio internacional.' },
+
+  { id: 10, numero: 'CO-2024-019', proyecto: 'Túnel Vehicular Chosica', objeto: 'Construcción de túnel vehicular 1.8 km',
+    contratista: 'JJC Contratistas Generales', ruc: '20100190870', tipo: 'Suma alzada', modalidad: 'Licitación Pública',
+    monto: 145000000, adicionales: 0, fechaInicio: '2024-09-15', plazo: 600,
+    avanceFisico: 35, avanceFinanciero: 30, estado: 'En ejecución', supervisor: 'Ing. Sandra Olivares',
+    garantia: 14500000, adelanto: 29000000, observaciones: 'Excavación con TBM en progreso. Sin observaciones.' },
+
+  { id: 11, numero: 'CO-2023-005', proyecto: 'Estadio Multipropósito Arequipa', objeto: 'Construcción estadio para 25,000 espectadores',
+    contratista: 'Mota-Engil Perú', ruc: '20601234567', tipo: 'Suma alzada', modalidad: 'Concurso Público',
+    monto: 89000000, adicionales: 2100000, fechaInicio: '2023-05-01', plazo: 540,
+    avanceFisico: 100, avanceFinanciero: 95, estado: 'Culminado', supervisor: 'Arq. Diego Salinas',
+    garantia: 8900000, adelanto: 17800000, observaciones: 'Obra inaugurada. Pendiente liquidación de saldo.' },
+
+  { id: 12, numero: 'CO-2025-008', proyecto: 'Línea 4 Metro de Lima - Tramo 1', objeto: 'Construcción de 7 estaciones subterráneas',
+    contratista: 'Consorcio Línea 4 (FCC-Salini)', ruc: '20612345678', tipo: 'Esquema mixto', modalidad: 'Licitación Pública',
+    monto: 850000000, adicionales: 0, fechaInicio: '2025-01-20', plazo: 1080,
+    avanceFisico: 18, avanceFinanciero: 22, estado: 'En ejecución', supervisor: 'Ing. Verónica Paz',
+    garantia: 85000000, adelanto: 170000000, observaciones: 'Megaproyecto. Reportes mensuales al MTC y BID.' },
+
+  { id: 13, numero: 'CO-2024-025', proyecto: 'Ampliación Aeropuerto Jorge Chávez', objeto: 'Nueva terminal de pasajeros 210,000 m²',
+    contratista: 'LAP - Inversiones Centenario', ruc: '20623456789', tipo: 'Llave en mano', modalidad: 'Contratación Directa',
+    monto: 1200000000, adicionales: 65000000, fechaInicio: '2024-02-10', plazo: 1080,
+    avanceFisico: 85, avanceFinanciero: 82, estado: 'En ejecución', supervisor: 'Ing. Manuel Rivas',
+    garantia: 120000000, adelanto: 240000000, observaciones: 'Apertura programada para diciembre. Coordinación con Ositran.' },
+
+  { id: 14, numero: 'CO-2023-014', proyecto: 'Vivienda Social Mi Vivienda - Carabayllo', objeto: 'Construcción de 320 viviendas sociales',
+    contratista: 'Inmobiliaria Norte Inversiones', ruc: '20634567890', tipo: 'Precios unitarios', modalidad: 'Adjudicación Simplificada',
+    monto: 28500000, adicionales: 0, fechaInicio: '2023-09-01', plazo: 480,
+    avanceFisico: 88, avanceFinanciero: 90, estado: 'Resuelto', supervisor: 'Ing. Patricia Núñez',
+    garantia: 2850000, adelanto: 5700000, observaciones: 'Resuelto por incumplimiento del contratista. En proceso arbitral.' },
+
+  { id: 15, numero: 'CO-2025-012', proyecto: 'Modernización Puerto del Callao', objeto: 'Ampliación muelle norte y zona logística',
+    contratista: 'APM Terminals Callao', ruc: '20645678901', tipo: 'Concurso oferta', modalidad: 'Licitación Pública',
+    monto: 480000000, adicionales: 0, fechaInicio: '2025-04-01', plazo: 900,
+    avanceFisico: 8, avanceFinanciero: 12, estado: 'En ejecución', supervisor: 'Ing. Eduardo Salcedo',
+    garantia: 48000000, adelanto: 96000000, observaciones: 'Inicio reciente. Movilización de equipos en curso.' }
+];
+
+let nextId = 16;
+let editingId = null;
+let sortField = null;
+let sortAsc = true;
+
+// Cargar de localStorage si existe
+function loadData() {
+  const saved = localStorage.getItem('matriz_contractual_v1');
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      if (data.contratos && data.contratos.length) {
+        contratos = data.contratos;
+        nextId = data.nextId || (Math.max(...contratos.map(c => c.id)) + 1);
+      }
+    } catch(e) { console.error(e); }
+  }
+}
+function saveData() {
+  localStorage.setItem('matriz_contractual_v1', JSON.stringify({ contratos, nextId }));
+}
+
+// ============================================
+// UTILIDADES
+// ============================================
+function formatMoney(n) {
+  if (n == null || isNaN(n)) return '-';
+  return new Intl.NumberFormat('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
+}
+function formatDate(d) {
+  if (!d) return '-';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('es-PE', { year: 'numeric', month: '2-digit', day: '2-digit' });
+}
+function fechaTermino(c) {
+  if (!c.fechaInicio || !c.plazo) return null;
+  const dt = new Date(c.fechaInicio);
+  dt.setDate(dt.getDate() + parseInt(c.plazo));
+  return dt;
+}
+function diasRestantes(c) {
+  const fin = fechaTermino(c);
+  if (!fin) return null;
+  const hoy = new Date();
+  return Math.ceil((fin - hoy) / (1000 * 60 * 60 * 24));
+}
+function montoTotal(c) {
+  return (parseFloat(c.monto) || 0) + (parseFloat(c.adicionales) || 0);
+}
+function estadoBadgeClass(estado) {
+  const map = {
+    'En ejecución': 'badge-blue',
+    'Suspendido': 'badge-orange',
+    'Culminado': 'badge-green',
+    'Liquidado': 'badge-green',
+    'Resuelto': 'badge-red',
+    'Por iniciar': 'badge-gray'
+  };
+  return map[estado] || 'badge-gray';
+}
+function progressColor(pct, target) {
+  const diff = pct - target;
+  if (diff < -15) return 'red';
+  if (diff < -5) return 'orange';
+  return 'green';
+}
+
+// ============================================
+// RENDER KPIs
+// ============================================
+function renderKPIs() {
+  const total = contratos.length;
+  const enEjec = contratos.filter(c => c.estado === 'En ejecución').length;
+  const suspendidos = contratos.filter(c => c.estado === 'Suspendido').length;
+  const inversionTotal = contratos.reduce((s, c) => s + montoTotal(c), 0);
+  const adicionalesTotal = contratos.reduce((s, c) => s + (parseFloat(c.adicionales) || 0), 0);
+  const proximosVencer = contratos.filter(c => {
+    const d = diasRestantes(c);
+    return d != null && d > 0 && d <= 60 && c.estado === 'En ejecución';
+  }).length;
+  const avancePromedio = contratos.length
+    ? (contratos.filter(c => c.estado === 'En ejecución').reduce((s,c) => s + (c.avanceFisico||0), 0) /
+       (contratos.filter(c => c.estado === 'En ejecución').length || 1)).toFixed(1)
+    : 0;
+
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi"><h3>Total Contratos</h3><div class="value">${total}</div><div class="sub">Registrados en el sistema</div></div>
+    <div class="kpi green"><h3>En Ejecución</h3><div class="value">${enEjec}</div><div class="sub">Activos al ${formatDate(new Date().toISOString())}</div></div>
+    <div class="kpi orange"><h3>Suspendidos</h3><div class="value">${suspendidos}</div><div class="sub">Requieren atención</div></div>
+    <div class="kpi purple"><h3>Inversión Total</h3><div class="value">S/. ${formatMoney(inversionTotal/1000000)}M</div><div class="sub">Monto contractual + adicionales</div></div>
+    <div class="kpi"><h3>Adicionales</h3><div class="value">S/. ${formatMoney(adicionalesTotal/1000000)}M</div><div class="sub">Acumulado de obras</div></div>
+    <div class="kpi red"><h3>Próx. a Vencer</h3><div class="value">${proximosVencer}</div><div class="sub">En 60 días o menos</div></div>
+    <div class="kpi"><h3>Avance Promedio</h3><div class="value">${avancePromedio}%</div><div class="sub">Solo contratos activos</div></div>
+  `;
+}
+
+// ============================================
+// RENDER TABLA
+// ============================================
+function getFilteredContracts() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const estado = document.getElementById('filterEstado').value;
+  const tipo = document.getElementById('filterTipo').value;
+
+  let result = contratos.filter(c => {
+    const matchSearch = !search ||
+      c.numero.toLowerCase().includes(search) ||
+      c.proyecto.toLowerCase().includes(search) ||
+      c.contratista.toLowerCase().includes(search) ||
+      (c.objeto || '').toLowerCase().includes(search);
+    const matchEstado = !estado || c.estado === estado;
+    const matchTipo = !tipo || c.tipo === tipo;
+    return matchSearch && matchEstado && matchTipo;
+  });
+
+  if (sortField) {
+    result.sort((a, b) => {
+      let av = a[sortField], bv = b[sortField];
+      if (sortField === 'montoTotal') { av = montoTotal(a); bv = montoTotal(b); }
+      if (sortField === 'fechaFin') { av = fechaTermino(a); bv = fechaTermino(b); }
+      if (typeof av === 'string') { av = av.toLowerCase(); bv = bv.toLowerCase(); }
+      if (av < bv) return sortAsc ? -1 : 1;
+      if (av > bv) return sortAsc ? 1 : -1;
+      return 0;
+    });
+  }
+  return result;
+}
+
+function renderTable() {
+  const data = getFilteredContracts();
+  const tbody = document.getElementById('tbody');
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="15" class="empty">No se encontraron contratos con los filtros aplicados</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(c => {
+    const dr = diasRestantes(c);
+    const rowClass = (dr != null && dr < 0 && c.estado === 'En ejecución') ? 'alert-row'
+      : (dr != null && dr <= 30 && dr >= 0 && c.estado === 'En ejecución') ? 'warn-row' : '';
+    const fisicoColor = progressColor(c.avanceFisico || 0, c.avanceFinanciero || 0);
+    return `
+      <tr class="${rowClass}">
+        <td><strong>${c.numero}</strong></td>
+        <td title="${c.objeto || ''}">${c.proyecto.length > 35 ? c.proyecto.substring(0,35)+'…' : c.proyecto}</td>
+        <td>${c.contratista}</td>
+        <td>${c.tipo}</td>
+        <td class="num">${formatMoney(c.monto)}</td>
+        <td class="num">${formatMoney(c.adicionales)}</td>
+        <td class="num"><strong>${formatMoney(montoTotal(c))}</strong></td>
+        <td>${formatDate(c.fechaInicio)}</td>
+        <td>${formatDate(fechaTermino(c))}</td>
+        <td class="num">${c.plazo} d</td>
+        <td>
+          <div class="progress"><div class="progress-bar ${fisicoColor}" style="width:${c.avanceFisico}%"></div></div>
+          <span class="progress-text">${c.avanceFisico}%</span>
+        </td>
+        <td>
+          <div class="progress"><div class="progress-bar" style="width:${c.avanceFinanciero}%"></div></div>
+          <span class="progress-text">${c.avanceFinanciero}%</span>
+        </td>
+        <td><span class="badge ${estadoBadgeClass(c.estado)}">${c.estado}</span></td>
+        <td>${c.supervisor}</td>
+        <td class="actions">
+          <button class="icon-btn" onclick="editContract(${c.id})" title="Editar">✎</button>
+          <button class="icon-btn danger" onclick="deleteContract(${c.id})" title="Eliminar">🗑</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ============================================
+// RENDER ALERTAS
+// ============================================
+function renderAlerts() {
+  const alerts = [];
+  contratos.forEach(c => {
+    const dr = diasRestantes(c);
+    if (c.estado === 'En ejecución' || c.estado === 'Suspendido') {
+      if (dr != null && dr < 0) {
+        alerts.push({ tipo: 'danger', titulo: `${c.numero} - Plazo VENCIDO`,
+          msg: `${c.proyecto} - Vencido hace ${Math.abs(dr)} días. Avance físico: ${c.avanceFisico}%`,
+          c: c });
+      } else if (dr != null && dr <= 30) {
+        alerts.push({ tipo: 'danger', titulo: `${c.numero} - Vence en ${dr} días`,
+          msg: `${c.proyecto} (${c.contratista}). Avance físico: ${c.avanceFisico}%`,
+          c: c });
+      } else if (dr != null && dr <= 90) {
+        alerts.push({ tipo: 'warn', titulo: `${c.numero} - Vence en ${dr} días`,
+          msg: `${c.proyecto} (${c.contratista}). Avance físico: ${c.avanceFisico}%`,
+          c: c });
+      }
+    }
+    // Brecha avance físico vs financiero
+    if (c.estado === 'En ejecución') {
+      const brecha = (c.avanceFinanciero || 0) - (c.avanceFisico || 0);
+      if (brecha > 10) {
+        alerts.push({ tipo: 'warn', titulo: `${c.numero} - Brecha financiero/físico (${brecha.toFixed(1)} pts)`,
+          msg: `${c.proyecto}: avance financiero (${c.avanceFinanciero}%) supera al físico (${c.avanceFisico}%)`,
+          c: c });
+      }
+    }
+    if (c.estado === 'Suspendido') {
+      alerts.push({ tipo: 'warn', titulo: `${c.numero} - Obra SUSPENDIDA`,
+        msg: `${c.proyecto} - ${c.observaciones || 'Sin observación'}`, c: c });
+    }
+  });
+
+  alerts.sort((a,b) => (a.tipo === 'danger' ? -1 : 1) - (b.tipo === 'danger' ? -1 : 1));
+
+  const html = alerts.length
+    ? alerts.map(a => `
+        <div class="alert-item ${a.tipo === 'danger' ? 'danger' : ''}">
+          <div class="alert-title">${a.titulo}</div>
+          <div>${a.msg}</div>
+          <div class="alert-meta">Supervisor: ${a.c.supervisor} · Estado: ${a.c.estado}</div>
+        </div>
+      `).join('')
+    : '<p style="color:#64748b">No hay alertas activas. Todos los contratos están dentro de plazo.</p>';
+  document.getElementById('alertsContainer').innerHTML = `<h3>Alertas y Vencimientos (${alerts.length})</h3>` + html;
+}
+
+// ============================================
+// CHARTS
+// ============================================
+let chartsInstances = {};
+function renderCharts() {
+  Object.values(chartsInstances).forEach(ch => ch.destroy());
+  chartsInstances = {};
+
+  // Estado
+  const estados = {};
+  contratos.forEach(c => estados[c.estado] = (estados[c.estado] || 0) + 1);
+  chartsInstances.estado = new Chart(document.getElementById('chartEstado'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(estados),
+      datasets: [{
+        data: Object.values(estados),
+        backgroundColor: ['#3b82f6','#f97316','#22c55e','#10b981','#dc2626','#94a3b8']
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+  });
+
+  // Avance físico vs financiero (top 10 por monto)
+  const topActivos = contratos
+    .filter(c => c.estado === 'En ejecución')
+    .sort((a,b) => montoTotal(b) - montoTotal(a))
+    .slice(0, 10);
+  chartsInstances.avance = new Chart(document.getElementById('chartAvance'), {
+    type: 'bar',
+    data: {
+      labels: topActivos.map(c => c.numero),
+      datasets: [
+        { label: 'Avance Físico %', data: topActivos.map(c => c.avanceFisico), backgroundColor: '#3b82f6' },
+        { label: 'Avance Financiero %', data: topActivos.map(c => c.avanceFinanciero), backgroundColor: '#f59e0b' }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+  });
+
+  // Por tipo
+  const tipos = {};
+  contratos.forEach(c => tipos[c.tipo] = (tipos[c.tipo] || 0) + montoTotal(c));
+  chartsInstances.tipo = new Chart(document.getElementById('chartTipo'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(tipos),
+      datasets: [{
+        label: 'Monto Total (S/.)',
+        data: Object.values(tipos).map(v => v / 1000000),
+        backgroundColor: '#1e40af'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { callback: v => v + 'M' } } }
+    }
+  });
+
+  // Por año - GRÁFICO DE BARRAS (cambiado de líneas)
+  const aniosMap = {};
+  contratos.forEach(c => {
+    if (c.fechaInicio) {
+      const y = new Date(c.fechaInicio).getFullYear();
+      aniosMap[y] = (aniosMap[y] || 0) + montoTotal(c);
+    }
+  });
+  const anios = Object.keys(aniosMap).sort();
+  chartsInstances.inversion = new Chart(document.getElementById('chartInversion'), {
+    type: 'bar',
+    data: {
+      labels: anios,
+      datasets: [{
+        label: 'Inversión (Millones S/.)',
+        data: anios.map(y => aniosMap[y] / 1000000),
+        backgroundColor: ['#16a34a','#22c55e','#15803d','#10b981','#059669','#047857'],
+        borderColor: '#14532d',
+        borderWidth: 1,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => 'S/. ' + ctx.parsed.y.toFixed(1) + ' M' } }
+      },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => 'S/. ' + v + 'M' } } }
+    }
+  });
+
+  // NUEVO: Monto total comprometido por estado de contrato
+  const montoPorEstado = {};
+  contratos.forEach(c => {
+    montoPorEstado[c.estado] = (montoPorEstado[c.estado] || 0) + montoTotal(c);
+  });
+  const estadoColors = {
+    'En ejecución': '#3b82f6',
+    'Suspendido': '#f97316',
+    'Culminado': '#22c55e',
+    'Liquidado': '#10b981',
+    'Resuelto': '#dc2626',
+    'Por iniciar': '#94a3b8'
+  };
+  chartsInstances.montoEstado = new Chart(document.getElementById('chartMontoEstado'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(montoPorEstado),
+      datasets: [{
+        label: 'Monto Total (S/. Millones)',
+        data: Object.values(montoPorEstado).map(v => v / 1000000),
+        backgroundColor: Object.keys(montoPorEstado).map(e => estadoColors[e] || '#64748b'),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => 'S/. ' + ctx.parsed.y.toFixed(1) + ' M',
+            afterLabel: ctx => {
+              const est = ctx.label;
+              const cant = contratos.filter(c => c.estado === est).length;
+              return cant + ' contrato(s)';
+            }
+          }
+        }
+      },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => 'S/. ' + v + 'M' } } }
+    }
+  });
+
+  // NUEVO: Avance físico promedio por estado
+  const avancePorEstado = {};
+  const countPorEstado = {};
+  contratos.forEach(c => {
+    avancePorEstado[c.estado] = (avancePorEstado[c.estado] || 0) + (c.avanceFisico || 0);
+    countPorEstado[c.estado] = (countPorEstado[c.estado] || 0) + 1;
+  });
+  const estadosOrden = Object.keys(avancePorEstado);
+  chartsInstances.avanceEstado = new Chart(document.getElementById('chartAvanceEstado'), {
+    type: 'bar',
+    data: {
+      labels: estadosOrden,
+      datasets: [{
+        label: 'Avance Físico Promedio (%)',
+        data: estadosOrden.map(e => (avancePorEstado[e] / countPorEstado[e]).toFixed(1)),
+        backgroundColor: estadosOrden.map(e => estadoColors[e] || '#64748b'),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ctx.parsed.x + '% promedio (' + countPorEstado[ctx.label] + ' contratos)' } }
+      },
+      scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+    }
+  });
+}
+
+// ============================================
+// MODAL Y CRUD
+// ============================================
+function openModal(id) {
+  editingId = id || null;
+  document.getElementById('modalTitle').innerText = id ? 'Editar Contrato' : 'Nuevo Contrato';
+  if (id) {
+    const c = contratos.find(x => x.id === id);
+    document.getElementById('f_numero').value = c.numero || '';
+    document.getElementById('f_proyecto').value = c.proyecto || '';
+    document.getElementById('f_objeto').value = c.objeto || '';
+    document.getElementById('f_contratista').value = c.contratista || '';
+    document.getElementById('f_ruc').value = c.ruc || '';
+    document.getElementById('f_tipo').value = c.tipo || '';
+    document.getElementById('f_modalidad').value = c.modalidad || '';
+    document.getElementById('f_monto').value = c.monto || 0;
+    document.getElementById('f_adicionales').value = c.adicionales || 0;
+    document.getElementById('f_fechaInicio').value = c.fechaInicio || '';
+    document.getElementById('f_plazo').value = c.plazo || 0;
+    document.getElementById('f_avanceFisico').value = c.avanceFisico || 0;
+    document.getElementById('f_avanceFinanciero').value = c.avanceFinanciero || 0;
+    document.getElementById('f_estado').value = c.estado || 'Por iniciar';
+    document.getElementById('f_supervisor').value = c.supervisor || '';
+    document.getElementById('f_garantia').value = c.garantia || 0;
+    document.getElementById('f_adelanto').value = c.adelanto || 0;
+    document.getElementById('f_observaciones').value = c.observaciones || '';
+  } else {
+    ['f_numero','f_proyecto','f_objeto','f_contratista','f_ruc','f_supervisor','f_observaciones'].forEach(id => document.getElementById(id).value = '');
+    ['f_monto','f_adicionales','f_plazo','f_avanceFisico','f_avanceFinanciero','f_garantia','f_adelanto'].forEach(id => document.getElementById(id).value = 0);
+    document.getElementById('f_fechaInicio').value = new Date().toISOString().split('T')[0];
+    document.getElementById('f_estado').value = 'Por iniciar';
+  }
+  document.getElementById('modal').classList.add('active');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('active');
+  editingId = null;
+}
+function saveContract() {
+  const data = {
+    numero: document.getElementById('f_numero').value.trim(),
+    proyecto: document.getElementById('f_proyecto').value.trim(),
+    objeto: document.getElementById('f_objeto').value.trim(),
+    contratista: document.getElementById('f_contratista').value.trim(),
+    ruc: document.getElementById('f_ruc').value.trim(),
+    tipo: document.getElementById('f_tipo').value,
+    modalidad: document.getElementById('f_modalidad').value,
+    monto: parseFloat(document.getElementById('f_monto').value) || 0,
+    adicionales: parseFloat(document.getElementById('f_adicionales').value) || 0,
+    fechaInicio: document.getElementById('f_fechaInicio').value,
+    plazo: parseInt(document.getElementById('f_plazo').value) || 0,
+    avanceFisico: parseFloat(document.getElementById('f_avanceFisico').value) || 0,
+    avanceFinanciero: parseFloat(document.getElementById('f_avanceFinanciero').value) || 0,
+    estado: document.getElementById('f_estado').value,
+    supervisor: document.getElementById('f_supervisor').value.trim(),
+    garantia: parseFloat(document.getElementById('f_garantia').value) || 0,
+    adelanto: parseFloat(document.getElementById('f_adelanto').value) || 0,
+    observaciones: document.getElementById('f_observaciones').value.trim()
+  };
+  if (!data.numero || !data.proyecto || !data.contratista) {
+    alert('Por favor complete N° de contrato, proyecto y contratista.');
+    return;
+  }
+  if (editingId) {
+    const idx = contratos.findIndex(c => c.id === editingId);
+    contratos[idx] = { ...contratos[idx], ...data };
+  } else {
+    contratos.push({ id: nextId++, ...data });
+  }
+  saveData();
+  closeModal();
+  renderAll();
+}
+function editContract(id) { openModal(id); }
+function deleteContract(id) {
+  const c = contratos.find(x => x.id === id);
+  if (confirm(`¿Eliminar el contrato ${c.numero} - ${c.proyecto}?`)) {
+    contratos = contratos.filter(x => x.id !== id);
+    saveData();
+    renderAll();
+  }
+}
+
+// ============================================
+// EXPORT CSV
+// ============================================
+function exportCSV() {
+  const headers = ['N° Contrato','Proyecto','Objeto','Contratista','RUC','Tipo','Modalidad','Monto Contractual','Adicionales',
+    'Monto Total','Fecha Inicio','Plazo (días)','Fecha Término','Avance Físico %','Avance Financiero %','Estado',
+    'Supervisor','Garantía Fiel Cumpl.','Adelanto','Observaciones'];
+  const rows = contratos.map(c => [
+    c.numero, c.proyecto, c.objeto || '', c.contratista, c.ruc || '', c.tipo, c.modalidad || '',
+    c.monto, c.adicionales, montoTotal(c), c.fechaInicio, c.plazo,
+    fechaTermino(c) ? fechaTermino(c).toISOString().split('T')[0] : '',
+    c.avanceFisico, c.avanceFinanciero, c.estado, c.supervisor,
+    c.garantia || 0, c.adelanto || 0, (c.observaciones || '').replace(/\n/g, ' ')
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(v => {
+    const s = String(v ?? '');
+    return s.includes(',') || s.includes('"') ? `"${s.replace(/"/g,'""')}"` : s;
+  }).join(',')).join('\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `matriz_contractual_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ============================================
+// EXPORT / IMPORT JSON
+// ============================================
+function exportJSON() {
+  const payload = {
+    app: 'Matriz Contractual',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    totalContratos: contratos.length,
+    nextId: nextId,
+    contratos: contratos
+  };
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `matriz_contractual_backup_${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.contratos || !Array.isArray(data.contratos)) {
+        alert('El archivo no tiene un formato válido. Debe ser un JSON exportado por esta aplicación.');
+        return;
+      }
+
+      const opcion = prompt(
+        `Se encontraron ${data.contratos.length} contratos en el archivo.\n\n` +
+        `Escribe una opción:\n` +
+        `1 = REEMPLAZAR todos los datos actuales (${contratos.length} contratos serán borrados)\n` +
+        `2 = AGREGAR a los datos actuales (los duplicados por N° de contrato se omiten)\n` +
+        `Cualquier otra cosa = Cancelar`,
+        '2'
+      );
+
+      if (opcion === '1') {
+        contratos = data.contratos;
+        nextId = data.nextId || (Math.max(...contratos.map(c => c.id || 0)) + 1);
+        saveData();
+        renderAll();
+        alert(`✓ Reemplazo completado: ${contratos.length} contratos cargados.`);
+      } else if (opcion === '2') {
+        const existentes = new Set(contratos.map(c => c.numero));
+        let agregados = 0, omitidos = 0;
+        data.contratos.forEach(c => {
+          if (existentes.has(c.numero)) {
+            omitidos++;
+          } else {
+            contratos.push({ ...c, id: nextId++ });
+            agregados++;
+          }
+        });
+        saveData();
+        renderAll();
+        alert(`✓ Importación completada:\n• ${agregados} contratos agregados\n• ${omitidos} omitidos (N° ya existente)`);
+      } else {
+        alert('Importación cancelada.');
+      }
+    } catch (err) {
+      alert('Error al leer el archivo: ' + err.message);
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+// ============================================
+// EVENTS
+// ============================================
+function renderAll() {
+  renderKPIs();
+  renderTable();
+  renderAlerts();
+  renderCharts();
+}
+function setupEvents() {
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('filterEstado').addEventListener('change', renderTable);
+  document.getElementById('filterTipo').addEventListener('change', renderTable);
+
+  document.querySelectorAll('th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const f = th.dataset.sort;
+      if (sortField === f) sortAsc = !sortAsc;
+      else { sortField = f; sortAsc = true; }
+      renderTable();
+    });
+  });
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.tab-section').forEach(s => s.style.display = 'none');
+      document.getElementById('tab-' + tab.dataset.tab).style.display = '';
+      if (tab.dataset.tab === 'dashboard') setTimeout(renderCharts, 50);
+    });
+  });
+
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target.id === 'modal') closeModal();
+  });
+}
+
+// Init
+loadData();
+setupEvents();
+renderAll();
+</script>
+
+</body>
+</html>
